@@ -1,0 +1,68 @@
+---
+title: "OpenCode Quota: AI quota tracking plugin overview"
+description: "Learn what the OpenCode Quota plugin does, which providers it supports, how it surfaces quota data, and why it keeps your context window clean."
+---
+
+OpenCode Quota is a community-built plugin for OpenCode that tracks quota usage and token costs across 13+ AI providers without making any LLM calls to do so. This page explains what the plugin is, why it exists, and how the core mechanics work. If you want to install it right now, jump to [Quickstart](/quickstart).
+
+## What the plugin does
+
+The plugin gives you two things:
+
+- **Automatic quota toasts** that appear after assistant responses, showing remaining quota for each detected provider.
+- **Manual slash commands** (`/quota`, `/quota_status`, `/tokens_*`) for on-demand reports with zero context window pollution.
+
+Reports are injected as ignored tool output, which means they never enter the model's context window. Quota data is computed locally from your existing OpenCode auth and local session history — no separate account, API key, or external service is required for most providers.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="13+ providers" icon="layer-group" href="/providers/overview">
+    Anthropic, GitHub Copilot, OpenAI, Cursor, Qwen Code, Alibaba Coding Plan, MiniMax Coding Plan, Chutes AI, Firmware AI, Google Antigravity, Z.ai, NanoGPT, and OpenCode Go.
+  </Card>
+  <Card title="Token reports" icon="chart-bar" href="/commands">
+    Deterministic local pricing sourced from models.dev, with bundled static pricing for Cursor `auto` and `composer*` models not listed on models.dev.
+  </Card>
+  <Card title="Slash commands" icon="terminal" href="/commands">
+    `/quota`, `/quota_status`, `/pricing_refresh`, and the full `/tokens_*` family — including `/tokens_today`, `/tokens_weekly`, `/tokens_monthly`, and more.
+  </Card>
+  <Card title="Toast system" icon="bell" href="/configuration">
+    Configurable `classic` or `grouped` toast layout, per-trigger controls (`showOnQuestion`, `showOnIdle`, `showOnCompact`), duration, and responsive breakpoints.
+  </Card>
+</CardGroup>
+
+## Why it exists
+
+OpenCode does not expose built-in quota tracking. When you're on a free or metered plan — Copilot, Cursor, Google Antigravity, or any other — you have no native way to see how much quota remains without leaving your editor. OpenCode Quota fills that gap while keeping two constraints:
+
+1. **Zero context window pollution.** Standard plugins that call tools to report information pass that output back to the model. This plugin uses the OpenCode plugin API to inject output as ignored tool results, so nothing reaches the context window.
+2. **Local-first.** Quota data comes from local auth files, local session history (`opencode.db`), and provider quota endpoints that your existing credentials already have access to. No additional accounts or proxy services are involved.
+
+## How it works
+
+### Provider auto-detection
+
+By default, `enabledProviders` is set to `"auto"`. On startup, each registered provider runs an availability check against your local OpenCode config and auth files. Only providers that pass that check are activated. You can override this with an explicit list in your `opencode.json` — see [Configuration](/configuration) for details.
+
+### Quota data sources
+
+Each provider uses its own data source:
+
+| Source type | Example providers |
+| --- | --- |
+| Remote quota API | GitHub Copilot, OpenAI, Google Antigravity, Z.ai, NanoGPT, Firmware AI, Chutes AI, MiniMax |
+| Local CLI probe | Anthropic (via the `claude` binary) |
+| Local runtime accounting | Cursor, Qwen Code, Alibaba Coding Plan |
+| Dashboard scraping | OpenCode Go |
+
+Token cost reports (`/tokens_*`) always come from local session history in `opencode.db`, priced against a local snapshot from models.dev.
+
+### Injection mechanism
+
+The plugin registers as a V1 OpenCode plugin and hooks into session lifecycle events (question, idle, compaction). When a trigger fires, it fetches quota from each active provider — respecting a configurable minimum interval (`minIntervalMs`, default 5 minutes) — and renders the result as a toast. The toast is injected via the plugin tool result path so it appears in the OpenCode UI without entering the conversation context.
+
+## Next step
+
+<Card title="Install the plugin" icon="rocket" href="/quickstart">
+  Add `@slkiser/opencode-quota` to your `opencode.json` and confirm your first provider in under a minute.
+</Card>

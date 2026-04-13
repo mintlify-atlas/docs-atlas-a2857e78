@@ -1,0 +1,88 @@
+---
+title: "Token pricing snapshots in OpenCode Quota"
+description: "How OpenCode Quota resolves token pricing using a local models.dev snapshot, a bundled fallback, and on-demand refresh — all locally, with no custom URLs."
+---
+
+Token and cost reports in OpenCode Quota use a local pricing snapshot rather than calling a live API for each report. This keeps reports fast, deterministic, and fully offline-capable. Two snapshots can be active at any time: a **bundled snapshot** that ships with the plugin, and a **runtime snapshot** that is fetched from [models.dev](https://models.dev) and stored locally.
+
+## Snapshot sources
+
+The `pricingSnapshot.source` setting controls which snapshot is used when generating a `/tokens_*` report.
+
+| Source | Behavior |
+| --- | --- |
+| `"auto"` | The newer of the two snapshots wins. If a runtime snapshot exists and is newer than the bundled one, it is used. Otherwise the bundled snapshot stays active. |
+| `"bundled"` | The packaged bundled snapshot is always used. Runtime snapshots are never promoted to active, even if they exist. |
+| `"runtime"` | The runtime snapshot is used when it exists. The bundled snapshot is the fallback until a runtime snapshot has been fetched at least once. |
+
+The default is `"auto"`.
+
+## Bundled snapshot
+
+A pricing snapshot is packaged directly into the plugin at build time. It is always available, even with no network access, and does not require any setup.
+
+The bundled snapshot also includes pricing for Cursor `auto` and `composer*` model ids. These models are not listed on models.dev, so their pricing is always bundled and is never overwritten by a runtime refresh.
+
+## Runtime snapshot
+
+The runtime snapshot is fetched from [models.dev](https://models.dev) and stored in the local OpenCode cache directory. Once fetched, it persists across restarts and is reused until it ages past `pricingSnapshot.autoRefresh` days.
+
+### Background refresh
+
+When the runtime snapshot is older than `pricingSnapshot.autoRefresh` days (default: 5), the plugin schedules a background refresh on the next startup. The refresh happens in the background and does not block reports.
+
+If the refresh fails — for example due to a network error — the existing snapshot continues to be used. Reports keep working regardless of whether the refresh succeeds.
+
+### On-demand refresh with /pricing_refresh
+
+Run `/pricing_refresh` to force an immediate fetch of a new runtime snapshot from models.dev:
+
+```
+/pricing_refresh
+```
+
+This updates only the local runtime cache. It never modifies the bundled snapshot that ships with the plugin. The next report after a successful refresh will use the updated data.
+
+<Note>
+If `pricingSnapshot.source` is `"bundled"`, running `/pricing_refresh` still updates the runtime cache on disk. However, active pricing stays bundled until you change the source setting. The cached runtime snapshot will be used if you later switch to `"auto"` or `"runtime"`.
+</Note>
+
+## Cursor pricing
+
+Cursor `auto` and `composer*` model ids have deterministic local pricing that ships with the plugin. These ids do not appear on models.dev, so a runtime refresh never affects their pricing. This pricing is always available and is not impacted by refresh failures.
+
+Legacy `cursor-acp/*` history remains readable. Unknown future Cursor model ids will appear in `/quota_status` under Cursor diagnostics and `unknown_pricing`.
+
+## Pricing stays local
+
+Pricing selection is entirely local and deterministic. There are no custom URL options, no remote config, and no arbitrary external sources. The only external resource ever contacted is models.dev, and only when a runtime refresh is triggered (automatically or via `/pricing_refresh`).
+
+<Tip>
+Set `pricingSnapshot.source` to `"bundled"` in environments where outbound requests to models.dev are not allowed. Reports will continue to work using the bundled snapshot.
+</Tip>
+
+## Config reference
+
+Set these under `experimental.quotaToast` in your `opencode.json`:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "pricingSnapshot": {
+        "source": "auto",
+        "autoRefresh": 5
+      }
+    }
+  }
+}
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `pricingSnapshot.source` | `"auto"` | Which snapshot to use: `"auto"`, `"bundled"`, or `"runtime"`. |
+| `pricingSnapshot.autoRefresh` | `5` | Days before the runtime snapshot is considered stale. Must be a positive integer. |
+
+<Note>
+`pricingSnapshot` is a network-affecting setting. If it is set in both user/global config and a repo-local config, the user/global value always wins. See [Configuration](/configuration) for the full security model.
+</Note>

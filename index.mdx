@@ -1,97 +1,67 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "OpenCode Quota: AI quota tracking for OpenCode"
+description: "Monitor quota usage and token costs across 13+ AI providers in OpenCode with zero context window pollution. Get live toasts and detailed reports."
 ---
 
-## Setting up
+OpenCode Quota is an OpenCode plugin that surfaces live quota usage and token cost reports across 13+ AI providers — directly in your editor, without polluting your context window. Add it to your `opencode.json` and get instant visibility into how much quota you've consumed across Anthropic, GitHub Copilot, OpenAI, Cursor, Google, and more.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Add the plugin and get your first quota report in under a minute
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Provider Setup" icon="plug" href="/providers/overview">
+    Configure your specific AI providers with the right auth and options
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Commands Reference" icon="terminal" href="/commands">
+    Explore all slash commands including /quota, /tokens_weekly, and more
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Tune toast behavior, intervals, layout, and provider selection
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What OpenCode Quota does
 
-Everything you need to create world-class documentation.
+OpenCode Quota gives you two things: **automatic quota toasts** that appear after assistant responses, and **manual slash commands** for on-demand reports. Everything runs locally — no LLM calls are made to generate these reports, so your context window stays clean.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="13+ Providers" icon="layer-group">
+    Anthropic, GitHub Copilot, OpenAI, Cursor, Qwen Code, Alibaba Coding Plan, MiniMax, Chutes AI, Firmware AI, Google Antigravity, Z.ai, NanoGPT, and OpenCode Go
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Token Reports" icon="chart-bar">
+    Deterministic local pricing from models.dev, with built-in Cursor pricing for models not on models.dev
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Zero Pollution" icon="shield-check">
+    Reports are injected as ignored tool output — they never enter the model's context window
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Local First" icon="database">
+    Most providers auto-detect from your existing OpenCode auth — no extra configuration needed
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Get started in 60 seconds
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Add the plugin">
+    Add `@slkiser/opencode-quota` to your `opencode.json` or `opencode.jsonc`:
+
+    ```jsonc opencode.json
+    {
+      "plugin": ["@slkiser/opencode-quota"]
+    }
+    ```
+  </Step>
+  <Step title="Reload OpenCode">
+    Restart or reload OpenCode to activate the plugin.
+  </Step>
+  <Step title="Confirm detection">
+    Run `/quota_status` to see which providers were detected and confirm everything is working.
+  </Step>
+  <Step title="Check your quota">
+    Run `/quota` for a full quota report, or `/tokens_today` for token usage since midnight.
+  </Step>
+</Steps>
+
+<Note>
+  OpenCode `>= 1.2.0` is required. Most providers work automatically from your existing OpenCode auth — see [Provider Setup](/providers/overview) if a specific provider needs extra configuration.
+</Note>

@@ -1,0 +1,67 @@
+---
+title: "Set up Anthropic Claude quota in OpenCode Quota"
+description: "Configure OpenCode Quota to read Claude quota windows from the local Claude CLI. Requires installing Claude Code and a one-time authentication step."
+---
+
+opencode-quota reads Anthropic Claude quota by probing the local Claude CLI — it does not pass your Claude OAuth token directly to any Anthropic API endpoint. If Claude Code is already installed and authenticated, this usually works without any extra configuration.
+
+## Quick setup
+
+<Steps>
+  <Step title="Install Claude Code">
+    Install Claude Code so that the `claude` executable is available on your `PATH`. See the [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code/getting-started) for instructions.
+  </Step>
+  <Step title="Log in">
+    ```bash
+    claude auth login
+    ```
+  </Step>
+  <Step title="Verify authentication">
+    ```bash
+    claude auth status
+    ```
+    Confirm the command succeeds before proceeding.
+  </Step>
+  <Step title="Confirm the Anthropic provider in OpenCode">
+    Make sure OpenCode is configured to use the `anthropic` provider. The quota plugin only shows Anthropic rows when the provider is active.
+  </Step>
+</Steps>
+
+## Custom Claude path
+
+If `claude` is installed at a non-standard location, set `experimental.quotaToast.anthropicBinaryPath` in your `opencode.json`:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "anthropicBinaryPath": "/usr/local/bin/claude"
+    }
+  }
+}
+```
+
+The default value is `"claude"`, which works for most installs.
+
+## How it works
+
+The plugin runs two probes against the Claude CLI binary:
+
+1. `<anthropicBinaryPath> --version` — confirms the binary is present and executable.
+2. `<anthropicBinaryPath> auth status` — reads auth state and, when available, the 5-hour and 7-day quota windows.
+
+If the CLI exposes both quota windows, the plugin shows them. If the CLI is authenticated but does not expose quota windows (for example, an older CLI version), Anthropic rows are skipped and `/quota_status` shows the exact probe result.
+
+<Note>
+  Using Anthropic via an API key in OpenCode works normally for model usage and token reports. The quota plugin shows Anthropic quota rows only when the local Claude CLI exposes quota windows.
+</Note>
+
+## Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| `claude` not found | Install Claude Code and confirm `claude` is on your `PATH` |
+| Claude installed at a custom path | Set `experimental.quotaToast.anthropicBinaryPath` to the full path of the Claude executable |
+| Not authenticated | Run `claude auth login`, then confirm `claude auth status` succeeds |
+| Authenticated but no quota rows | Your Claude CLI version does not expose quota windows; run `/quota_status` for the exact probe result |
+| Plugin not detected | Confirm OpenCode is configured with the `anthropic` provider |

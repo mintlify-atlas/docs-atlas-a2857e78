@@ -1,0 +1,191 @@
+---
+title: "Firmware AI, Chutes, Z.ai, NanoGPT, MiniMax, OpenCode Go"
+description: "Setup reference for six additional OpenCode Quota providers: Firmware AI, Chutes AI, Z.ai, NanoGPT, MiniMax Coding Plan, and OpenCode Go dashboard scraping."
+---
+
+Six additional providers are supported by opencode-quota. Most are auto-detected when OpenCode already has the provider configured. OpenCode Go requires a one-time credentials setup.
+
+---
+
+## Firmware AI
+
+Firmware AI is auto-detected when OpenCode already has Firmware configured. The plugin reads the API key from environment variables or your user/global OpenCode config.
+
+**Environment variables:** `FIRMWARE_AI_API_KEY`, then `FIRMWARE_API_KEY`
+
+**User/global config** (`~/.config/opencode/opencode.jsonc` on Linux/macOS):
+
+```jsonc
+{
+  "provider": {
+    "firmware": {
+      "options": {
+        "apiKey": "{env:FIRMWARE_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+<Warning>
+  Repo-local `opencode.json` / `opencode.jsonc` is ignored for Firmware secrets. Use environment variables or your user/global config.
+</Warning>
+
+Allowed env templates are limited to `{env:FIRMWARE_AI_API_KEY}` and `{env:FIRMWARE_API_KEY}`.
+
+---
+
+## Chutes AI
+
+Chutes AI is auto-detected when OpenCode already has Chutes configured.
+
+**Environment variable:** `CHUTES_API_KEY`
+
+**User/global config:**
+
+```jsonc
+{
+  "provider": {
+    "chutes": {
+      "options": {
+        "apiKey": "{env:CHUTES_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+<Warning>
+  Repo-local `opencode.json` / `opencode.jsonc` is ignored for Chutes secrets.
+</Warning>
+
+Allowed env template: `{env:CHUTES_API_KEY}`.
+
+---
+
+## Z.ai
+
+Z.ai is auto-detected when OpenCode has Z.ai configured.
+
+**Environment variables:** `ZAI_API_KEY`, then `ZAI_CODING_PLAN_API_KEY`
+
+**Config keys:** `provider.zai.options.apiKey`, `provider["zai-coding-plan"].options.apiKey`, or `provider.glm.options.apiKey`
+
+**Auth.json key:** `zai-coding-plan`
+
+Quota windows reported by the Z.ai API: 5-hour, weekly, and MCP. Run `/quota_status` to see the auth source and all live quota windows.
+
+<Warning>
+  Repo-local `opencode.json` / `opencode.jsonc` is ignored for Z.ai secrets. Malformed `zai-coding-plan` auth is surfaced as an explicit error rather than silently treated as missing.
+</Warning>
+
+---
+
+## NanoGPT
+
+NanoGPT is usually auto-detected when OpenCode has NanoGPT configured. The plugin fetches live subscription usage and account balance directly from the NanoGPT API.
+
+**Environment variables:** `NANOGPT_API_KEY`, then `NANO_GPT_API_KEY`
+
+**Config keys:** `provider.nanogpt.options.apiKey` or `provider["nano-gpt"].options.apiKey`
+
+**Provider IDs:** `nanogpt` (canonical), `nano-gpt` (alias — normalizes correctly in `enabledProviders`)
+
+**User/global config:**
+
+```jsonc
+{
+  "provider": {
+    "nanogpt": {
+      "options": {
+        "apiKey": "{env:NANOGPT_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Quota shows daily and monthly subscription usage windows plus account balance. NanoGPT quota reflects subscription-covered requests and balance — it is not token-priced in `/tokens_*`.
+
+Run `/quota_status` to see API-key diagnostics, auth candidate paths, live subscription state, endpoint errors, and balance details.
+
+<Warning>
+  Repo-local `opencode.json` / `opencode.jsonc` is ignored for NanoGPT secrets.
+</Warning>
+
+---
+
+## MiniMax Coding Plan
+
+MiniMax Coding Plan is auto-detected when OpenCode has MiniMax configured. The plugin reports rolling 5-hour and weekly quota for `MiniMax-M*` models.
+
+**Environment variables:** `MINIMAX_CODING_PLAN_API_KEY`, then `MINIMAX_API_KEY`
+
+**Config keys:** `provider["minimax-coding-plan"].options.apiKey` or `provider.minimax.options.apiKey`
+
+**Auth.json key:** `minimax-coding-plan` (reads `key` first, falls back to `access`)
+
+<Warning>
+  Repo-local `opencode.json` / `opencode.jsonc` is ignored for MiniMax secrets.
+</Warning>
+
+Allowed env templates: `{env:MINIMAX_CODING_PLAN_API_KEY}` and `{env:MINIMAX_API_KEY}`.
+
+Run `/quota_status` to see auth detection, API-key diagnostics, live quota state, and any endpoint errors.
+
+---
+
+## OpenCode Go
+
+OpenCode Go quota is scraped from the OpenCode Go dashboard. There is no official usage API yet — the plugin parses SolidJS SSR hydration output for `monthlyUsage` data. You must supply a workspace ID and an auth cookie.
+
+<Warning>
+  Because this is a scraper, it may break if OpenCode changes their dashboard markup. An official API is pending.
+</Warning>
+
+### Setup
+
+**Option A — Environment variables:**
+
+```bash
+export OPENCODE_GO_WORKSPACE_ID="your-workspace-id"
+export OPENCODE_GO_AUTH_COOKIE="your-auth-cookie"
+```
+
+**Option B — Config file** (for example `~/.config/opencode/opencode-quota/opencode-go.json` on Linux or legacy macOS):
+
+```json
+{
+  "workspaceId": "your-workspace-id",
+  "authCookie": "your-auth-cookie"
+}
+```
+
+Environment variables take precedence. Both `workspaceId` and `authCookie` must come from the same source.
+
+### Finding your credentials
+
+<Steps>
+  <Step title="Find your workspace ID">
+    Visit [opencode.ai](https://opencode.ai), open your workspace, and copy the workspace ID from the URL:
+
+    ```
+    https://opencode.ai/workspace/<workspaceId>/go
+    ```
+  </Step>
+  <Step title="Find your auth cookie">
+    Open your browser DevTools on `opencode.ai`, go to **Application → Cookies**, and copy the value of the `auth` cookie.
+  </Step>
+  <Step title="Verify">
+    Run `/quota_status` to confirm the `opencode_go` section shows a valid config source and scrape result.
+  </Step>
+</Steps>
+
+### Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| Config not detected | Confirm `OPENCODE_GO_WORKSPACE_ID` and `OPENCODE_GO_AUTH_COOKIE` are set; use `/quota_status` to inspect the exact config paths checked on your machine |
+| Incomplete config | Both `workspaceId` and `authCookie` are required; check `/quota_status` for which field is missing |
+| Scrape returns no data | The auth cookie may have expired; get a fresh one from your browser |
+| Dashboard format changed | The SolidJS SSR pattern may have changed; file an issue or wait for the official API |

@@ -1,0 +1,48 @@
+---
+title: "Set up Qwen Code quota tracking in OpenCode Quota"
+description: "Track Qwen Code free-tier request limits locally in OpenCode Quota. Requires the opencode-qwencode-auth companion plugin. Counts 1,000 req/day and 60 req/min."
+---
+
+Qwen Code quota is a local estimation for free-plan users. The plugin counts requests in your local state file — it does not call an Alibaba quota API. Authentication requires the `opencode-qwencode-auth` companion plugin.
+
+## Quick setup
+
+Add both plugins to your `opencode.json`:
+
+```jsonc
+{
+  "plugin": ["opencode-qwencode-auth", "@slkiser/opencode-quota"]
+}
+```
+
+Then follow the `opencode-qwencode-auth` plugin's authentication instructions. Once authenticated, the quota plugin detects the Qwen free plan automatically.
+
+## Free tier limits
+
+| Window | Limit |
+| --- | --- |
+| Daily (UTC day) | 1,000 requests |
+| Requests per minute (rolling) | 60 requests |
+
+Counters increment on successful completions while the active model is `qwen-code/*`.
+
+## How local estimation works
+
+Usage is tracked entirely in a local state file:
+
+```
+.../opencode/opencode-quota/qwen-local-quota.json
+```
+
+There is no remote Alibaba quota API call. The counters reset at UTC midnight (daily) and on a rolling 60-second window (RPM).
+
+## Auth key lookup
+
+The plugin resolves Qwen auth using the following key priority in `auth.json`:
+
+1. `qwen-code` — canonical key used by current versions of `opencode-qwencode-auth`
+2. `opencode-qwencode-auth` — legacy key kept for backward compatibility with older installs
+
+## Diagnostics
+
+Run `/quota_status` to see auth detection, `qwen_oauth_source`, `qwen_local_plan`, and the current local counter state.

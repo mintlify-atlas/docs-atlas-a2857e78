@@ -1,0 +1,57 @@
+---
+title: "Supported providers: setup and authentication overview"
+description: "All 13 AI providers supported by OpenCode Quota, their authentication methods, quota data sources, and which ones need a companion plugin or extra step."
+---
+
+OpenCode Quota supports 13 quota providers. Most are auto-detected from your existing OpenCode configuration and auth. A few require a companion plugin or a one-time CLI step before quota data becomes available.
+
+## Providers at a glance
+
+| Provider | Auto setup | Authentication | Quota method |
+| --- | --- | --- | --- |
+| **Anthropic (Claude)** | Needs quick setup | Local CLI auth | Local CLI report |
+| **GitHub Copilot** | Usually | OpenCode auth or PAT | Remote API |
+| **OpenAI** | Yes | OpenCode auth | Remote API |
+| **Cursor** | Needs quick setup | Companion auth | Local runtime accounting |
+| **Qwen Code** | Needs quick setup | Companion auth | Local estimation |
+| **Alibaba Coding Plan** | Yes | OpenCode auth / global config / env | Local estimation |
+| **Firmware AI** | Usually | OpenCode auth / global config / env | Remote API |
+| **Chutes AI** | Usually | OpenCode auth / global config / env | Remote API |
+| **Google Antigravity** | Needs quick setup | Companion auth | Remote API |
+| **Z.ai** | Yes | OpenCode auth / global config / env | Remote API |
+| **NanoGPT** | Usually | OpenCode auth / global config / env | Remote API |
+| **MiniMax Coding Plan** | Yes | OpenCode auth / global config / env | Remote API |
+| **OpenCode Go** | Needs quick setup | Env / config file | Dashboard scraping |
+
+<Note>
+  Providers are auto-detected from your existing OpenCode auth. Run `/quota_status` at any time to see which providers are active and why others may be missing.
+</Note>
+
+## Provider pages
+
+<CardGroup cols={2}>
+  <Card title="Anthropic (Claude)" icon="robot" href="/providers/anthropic">
+    Local Claude CLI auth with 5-hour and 7-day quota windows.
+  </Card>
+  <Card title="GitHub Copilot" icon="github" href="/providers/github-copilot">
+    Personal quota via OpenCode auth, or managed billing via PAT.
+  </Card>
+  <Card title="OpenAI" icon="sparkles" href="/providers/openai">
+    Native OpenCode OAuth — no extra setup needed.
+  </Card>
+  <Card title="Cursor" icon="cursor" href="/providers/cursor">
+    Local billing-cycle spend tracking with the opencode-cursor-oauth plugin.
+  </Card>
+  <Card title="Google Antigravity" icon="google" href="/providers/google-antigravity">
+    Live Google quota via the opencode-antigravity-auth companion plugin.
+  </Card>
+  <Card title="Qwen Code" icon="code" href="/providers/qwen-code">
+    Free-tier request counting with the opencode-qwencode-auth plugin.
+  </Card>
+  <Card title="Alibaba Coding Plan" icon="server" href="/providers/alibaba-coding-plan">
+    Local rolling-window estimation for Alibaba Coding Plan lite and pro tiers.
+  </Card>
+  <Card title="Other providers" icon="ellipsis" href="/providers/other-providers">
+    Firmware AI, Chutes AI, Z.ai, NanoGPT, MiniMax Coding Plan, and OpenCode Go.
+  </Card>
+</CardGroup>

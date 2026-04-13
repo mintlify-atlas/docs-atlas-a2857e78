@@ -1,0 +1,162 @@
+---
+title: "Configuring OpenCode Quota plugin settings"
+description: "All OpenCode Quota settings under experimental.quotaToast: toast style, provider selection, fetch intervals, layout breakpoints, and pricing snapshot options."
+---
+
+All OpenCode Quota settings live under `experimental.quotaToast` in your `opencode.json` or `opencode.jsonc`. You can place this config in your user/global OpenCode config file (for example `~/.config/opencode/opencode.jsonc` on Linux and macOS) or in a repo-local `opencode.json` in your project root.
+
+## Security model
+
+The plugin enforces a security boundary between user/global config and repo-local config. **User/global config is authoritative for network-affecting settings.** If the same network-affecting key appears in both files, the user/global value always wins — a repo-local file cannot override it.
+
+Network-affecting settings controlled by user/global config:
+
+- `enabled`
+- `enabledProviders`
+- `minIntervalMs`
+- `pricingSnapshot`
+- `showOnIdle`
+- `showOnQuestion`
+- `showOnCompact`
+
+Repo-local config can freely customize display and formatting settings that do not trigger or shape automatic network activity (for example `toastStyle`, `layout`, `toastDurationMs`).
+
+## Full config reference
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | Master switch. When `false`, all commands and toasts are no-ops. |
+| `enableToast` | `true` | Show popup toasts after assistant responses. |
+| `toastStyle` | `"classic"` | Toast layout: `"classic"` or `"grouped"`. |
+| `enabledProviders` | `"auto"` | Auto-detect providers, or pass an explicit list of provider ids. |
+| `anthropicBinaryPath` | `"claude"` | Command or path used to probe the local Claude CLI. Override for custom installs or shim locations. |
+| `minIntervalMs` | `300000` | Minimum milliseconds between automatic provider fetches (default: 5 minutes). |
+| `toastDurationMs` | `9000` | Toast display duration in milliseconds. |
+| `showOnIdle` | `true` | Show a toast when OpenCode becomes idle. |
+| `showOnQuestion` | `true` | Show a toast after an assistant response. |
+| `showOnCompact` | `true` | Show a toast after session compaction. |
+| `showOnBothFail` | `true` | Show a fallback toast when all providers attempt but all fail. |
+| `onlyCurrentModel` | `false` | Filter quota and token output to the current model only. |
+| `showSessionTokens` | `true` | Append current-session token totals to toast output. |
+| `layout.maxWidth` | `50` | Main formatting width target in characters. |
+| `layout.narrowAt` | `42` | Switch to compact layout when toast width is at or below this value. |
+| `layout.tinyAt` | `32` | Switch to ultra-compact layout when toast width is at or below this value. |
+| `googleModels` | `["CLAUDE"]` | Google Antigravity model keys to include: `"CLAUDE"`, `"G3PRO"`, `"G3FLASH"`, `"G3IMAGE"`. |
+| `alibabaCodingPlanTier` | `"lite"` | Fallback Alibaba Coding Plan tier when auth does not include a `tier` field. |
+| `cursorPlan` | `"none"` | Cursor included API budget preset: `"none"`, `"pro"`, `"pro-plus"`, or `"ultra"`. |
+| `cursorIncludedApiUsd` | unset | Override the Cursor monthly included API budget in USD. Takes precedence over `cursorPlan`. |
+| `cursorBillingCycleStartDay` | unset | Billing-cycle anchor day `1–28`. When unset, Cursor usage resets on the calendar month. |
+| `pricingSnapshot.source` | `"auto"` | Pricing snapshot selection: `"auto"`, `"bundled"`, or `"runtime"`. |
+| `pricingSnapshot.autoRefresh` | `5` | Days before a runtime snapshot is considered stale and a background refresh runs. |
+| `debug` | `false` | Append a debug footer to toast output for troubleshooting. |
+
+## Config examples
+
+### Grouped toast layout
+
+Switch from the default classic toast to the grouped dashboard layout:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "toastStyle": "grouped"
+    }
+  }
+}
+```
+
+### Explicit provider list
+
+Turn off auto-detection and specify exactly which providers to query:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "enabledProviders": ["copilot", "openai", "google-antigravity"]
+    }
+  }
+}
+```
+
+<Note>
+When `enabledProviders` is set to an array, auto-detection is disabled entirely. Only the providers you list will be queried.
+</Note>
+
+### Cursor plan config
+
+Enable Cursor quota reporting with a billing cycle anchor:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "cursorPlan": "pro",
+      "cursorBillingCycleStartDay": 7
+    }
+  }
+}
+```
+
+To set a custom monthly budget instead of using a plan preset:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "cursorPlan": "none",
+      "cursorIncludedApiUsd": 120
+    }
+  }
+}
+```
+
+### Alibaba Coding Plan tier
+
+Set the fallback tier for Alibaba Coding Plan when your auth entry does not include a `tier` field:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "alibabaCodingPlanTier": "pro"
+    }
+  }
+}
+```
+
+Valid values are `"lite"` and `"pro"`. The lite limits are 1200/5h, 9000/week, and 18000/month. The pro limits are 6000/5h, 45000/week, and 90000/month.
+
+### Pricing snapshot settings
+
+Force the plugin to always use the bundled snapshot and never fetch from models.dev:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "pricingSnapshot": {
+        "source": "bundled"
+      }
+    }
+  }
+}
+```
+
+Extend the refresh interval to 14 days instead of the default 5:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "pricingSnapshot": {
+        "source": "auto",
+        "autoRefresh": 14
+      }
+    }
+  }
+}
+```
+
+See [Token pricing snapshots](/token-pricing) for a full explanation of how the three source modes work.

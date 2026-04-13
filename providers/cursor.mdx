@@ -1,0 +1,99 @@
+---
+title: "Set up Cursor billing-cycle tracking in OpenCode Quota"
+description: "Track Cursor API spend and billing-cycle usage in OpenCode Quota. Requires the opencode-cursor-oauth companion plugin and a one-time auth step."
+---
+
+Cursor quota support tracks your local billing-cycle API spend from OpenCode session history. It requires the `opencode-cursor-oauth` companion plugin for authentication, and does not call any Cursor session or team API — all accounting is done locally.
+
+## Quick setup
+
+<Steps>
+  <Step title="Install the companion plugin">
+    Add both plugins to your `opencode.json`:
+
+    ```jsonc
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "plugin": ["opencode-cursor-oauth", "@slkiser/opencode-quota"],
+      "provider": {
+        "cursor": {
+          "name": "Cursor"
+        }
+      },
+      "experimental": {
+        "quotaToast": {
+          "cursorPlan": "pro",
+          "cursorBillingCycleStartDay": 7
+        }
+      }
+    }
+    ```
+  </Step>
+  <Step title="Authenticate">
+    ```bash
+    opencode auth login --provider cursor
+    ```
+  </Step>
+  <Step title="Verify">
+    Run `/quota_status` to confirm the Cursor provider is detected.
+  </Step>
+</Steps>
+
+## Plan configuration
+
+Set `experimental.quotaToast.cursorPlan` to match your Cursor subscription. This unlocks the remaining-percentage display in toasts.
+
+| Value | Description |
+| --- | --- |
+| `none` | No included API budget; spend is shown as a raw USD amount |
+| `pro` | Cursor Pro included API budget |
+| `pro-plus` | Cursor Pro+ included API budget |
+| `ultra` | Cursor Ultra included API budget |
+
+To override the included API budget directly instead of using a preset, set `cursorIncludedApiUsd`:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "cursorPlan": "none",
+      "cursorIncludedApiUsd": 120
+    }
+  }
+}
+```
+
+## Billing cycle
+
+By default, Cursor usage resets on the local calendar month (day 1). Set `cursorBillingCycleStartDay` to an integer between `1` and `28` to match your actual billing cycle:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "cursorBillingCycleStartDay": 7
+    }
+  }
+}
+```
+
+## How quota and toasts work
+
+- The plugin detects Cursor usage when the provider is `cursor` or the active model id starts with `cursor/`.
+- `/quota` and toasts estimate the current billing-cycle spend from local OpenCode session history only.
+- Remaining percentage appears only when `cursorPlan` or `cursorIncludedApiUsd` is set.
+- `/tokens_*` maps Cursor API-pool models to their official pricing, and uses bundled static pricing for `auto` and `composer*` model ids.
+- Legacy `cursor-acp/*` history remains readable.
+
+<Note>
+  Unknown Cursor model ids (those not yet in the pricing table) appear in `/quota_status` under Cursor diagnostics and `unknown_pricing`. File an issue if you see unexpected unknown ids.
+</Note>
+
+## Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| Cursor provider not detected | Confirm `opencode-cursor-oauth` is listed in `plugin` and the `cursor` provider is in your config |
+| No remaining percentage shown | Set `cursorPlan` or `cursorIncludedApiUsd` in your config |
+| Partial API coverage warning | Unknown model ids are in your history; see `/quota_status` for details |
+| Wrong billing cycle | Set `cursorBillingCycleStartDay` to match your subscription start day |

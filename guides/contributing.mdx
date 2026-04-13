@@ -1,0 +1,123 @@
+---
+title: "How to contribute to the OpenCode Quota plugin"
+description: "Set up a local dev environment, run quality gates, follow the issue-first workflow, and submit a pull request for opencode-quota. Node.js 18+ required."
+---
+
+Contributions are welcome. The repo has strict local-only behavior and regression guardrails, so following the workflow below keeps changes safe and reviewable. The preferred path is to open an issue before starting work so intent and scope can be aligned early.
+
+## Issue-first workflow
+
+Before opening a PR, open an issue first — especially for features, behavioral changes, refactors, or non-trivial bug fixes. If you already have a fix ready, opening an issue and PR together is fine.
+
+- Link the issue in your PR description using `Fixes #<issue>` or `Refs #<issue>`.
+- If there is no issue, include a short rationale and scope summary in the PR description instead.
+
+### Issue templates
+
+GitHub Issue Forms are enabled and blank issues are disabled. Use the correct template:
+
+| Template | Title prefix | Use for |
+| --- | --- | --- |
+| `bug_report.yml` | `[bug]: <short description>` | Incorrect behavior, crashes, bad output |
+| `feature_request.yml` | `[feature]: <short description>` | New providers, commands, config options |
+
+Pull requests use `.github/pull_request_template.md`. Include the OpenCode version you tested against in your PR notes.
+
+## Development setup
+
+**Prerequisite:** Node.js `>= 18.0.0` (matches `engines` in `package.json`).
+
+<Steps>
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+
+    `npm install` runs the `prepare` script, which installs Husky pre-commit hooks automatically.
+  </Step>
+  <Step title="Run quality gates locally">
+    Before opening a PR, confirm all three pass:
+
+    ```bash
+    npm run typecheck
+    npm test
+    npm run build
+    ```
+  </Step>
+  <Step title="Iterate with test watch mode">
+    ```bash
+    npm run test:watch
+    ```
+
+    Use this during active development to get fast feedback as you edit.
+  </Step>
+</Steps>
+
+## Pre-commit hooks
+
+Husky runs the following checks automatically on every `git commit`:
+
+1. `npx lint-staged` — formats staged files via Prettier
+2. `npm run typecheck` — TypeScript type check
+3. `npm test` — full test suite
+
+A commit is blocked if any of these fail. Fix the reported issue and commit again — do not bypass hooks.
+
+## CI checks
+
+PRs and pushes to `main` trigger the `CI` workflow (`.github/workflows/ci.yml`):
+
+- **Job:** `build`
+- **Matrix:** Node `18.x`, `20.x`, `22.x`
+- **Steps:** `npm ci` → `npm run typecheck` → `npm run build`
+
+<Note>
+  PR CI does not run `npm test`. Tests run locally via Husky pre-commit and in the release publishing automation (`publish-npm.yml`), but not as a required PR check.
+</Note>
+
+## Key invariants to preserve
+
+These rules exist to keep the plugin safe and deterministic. Violating them will block a PR:
+
+**Never invoke an LLM or model API in toast or report output.** All quota and token output must be computed locally from auth state, local history, or deterministic provider endpoints. No AI-generated content in user-facing output.
+
+**Preserve the slash command handled-sentinel behavior** in `command.execute.before`. Do not catch `isCommandHandledError(...)` and return normally — the sentinel must propagate.
+
+**Keep boundary tests aligned.** When you touch plugin or provider logic, keep the following tests passing and update them when behavior contracts change:
+
+| Test file | What it guards |
+| --- | --- |
+| `tests/plugin.command-handled-boundary.test.ts` | Slash command handled-sentinel invariant |
+| `tests/plugin.qwen-hook.test.ts` | Qwen Code hook behavior |
+| `tests/quota-provider-boundary.test.ts` | Provider detection and quota boundary contracts |
+
+## Quality bar for fixes
+
+- Prefer the smallest safe fix that addresses the root cause.
+- Align behavior with the current OpenCode production release rather than adding extra hook or output mutation layers.
+- Verify the fix against the current production released OpenCode version and note the tested version in your PR.
+- Update docs when user-facing commands, config options, or workflow guidance change — at minimum `README.md`, plus `CONTRIBUTING.md` when policy changes.
+
+## Pull request checklist
+
+Before submitting, confirm:
+
+- Linked issue (`Fixes #...` or `Refs #...`) or included a short no-issue rationale
+- `npm run typecheck` passes
+- `npm test` passes
+- `npm run build` passes
+- Verified against the current production OpenCode version with the version noted in the PR
+- Updated `README.md` and other affected docs when user-facing behavior changed
+
+## Branch protection (maintainers)
+
+Recommended settings for the `main` branch:
+
+- Require a pull request before merging
+- Require branches to be up to date before merging
+- Require status checks from the `CI` workflow for every Node matrix entry (`build (18.x)`, `build (20.x)`, `build (22.x)` — exact names as GitHub displays them in repository settings)
+- Block direct pushes to `main` for non-admin users
+
+<Warning>
+  Do not merge directly to `main`. All changes go through a pull request so CI runs against all three Node versions.
+</Warning>

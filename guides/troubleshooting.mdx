@@ -1,0 +1,212 @@
+---
+title: "Troubleshooting OpenCode Quota provider issues"
+description: "Diagnose and fix common OpenCode Quota issues using /quota_status. Covers Anthropic, Copilot, Cursor, Qwen, Alibaba, Google Antigravity, and OpenCode Go."
+---
+
+The `/quota_status` command is your primary diagnostic tool. It shows detected providers, auth state, config paths, and provider-specific diagnostics in one place — start there before investigating anything else.
+
+## General troubleshooting steps
+
+<Steps>
+  <Step title="Run /quota_status">
+    Run `/quota_status` in OpenCode. Review the full output before taking any other action.
+  </Step>
+  <Step title="Confirm your provider appears in the detected list">
+    The output includes a detected provider list. If your expected provider is absent, the plugin did not detect valid auth or config for it.
+  </Step>
+  <Step title="Check that opencode.db exists">
+    If token reports (`/tokens_*`) return empty results, `opencode.db` may not exist yet. Start OpenCode once and let its local migration complete before running token reports.
+  </Step>
+  <Step title="Check copilot-quota-token.json for managed billing">
+    If you expect Copilot managed billing (business or enterprise), confirm `copilot-quota-token.json` is present in the OpenCode runtime config directory (`opencode debug paths`) and contains valid JSON with the correct `tier`, `token`, and required scope fields.
+  </Step>
+  <Step title="Check the Provider Setup docs for specific issues">
+    If detection or quota output still looks wrong after the steps above, check the provider-specific troubleshooting section below or the Provider Setup documentation for that provider.
+  </Step>
+</Steps>
+
+## Provider-specific troubleshooting
+
+<AccordionGroup>
+
+  <Accordion title="Anthropic (Claude)">
+    The plugin probes the local Claude CLI (`claude` by default) using `--version` and `auth status`. It does not pass Claude OAuth tokens directly to Anthropic endpoints.
+
+    | Problem | Solution |
+    | --- | --- |
+    | `claude` not found | Install Claude Code and confirm `claude` is on your `PATH` |
+    | Claude installed at a custom path | Set `experimental.quotaToast.anthropicBinaryPath` to the full path of the Claude executable |
+    | Not authenticated | Run `claude auth login`, then confirm `claude auth status` succeeds |
+    | Authenticated but no quota rows appear | Your local Claude CLI version did not expose quota windows in structured output; run `/quota_status` to see the exact probe result |
+    | Plugin not detected | Confirm OpenCode is configured with the `anthropic` provider |
+
+    If the Claude CLI exposes 5-hour and 7-day quota windows in local structured output, the plugin shows them. If the CLI only exposes auth state, Anthropic quota rows are skipped and `/quota_status` explains the reason.
+  </Accordion>
+
+  <Accordion title="GitHub Copilot">
+    Personal quota works automatically when OpenCode is already signed in via its native Copilot OAuth flow.
+
+    Check the following fields in `/quota_status` to diagnose Copilot issues:
+
+    | Field | What it tells you |
+    | --- | --- |
+    | `copilot_quota_auth` | Whether a valid auth source was found |
+    | `billing_mode` | `personal` or `managed` |
+    | `billing_scope` | `organization` or `enterprise` for managed billing |
+    | `quota_api` | The endpoint being called |
+    | `effective_source` | Whether `copilot-quota-token.json` or OAuth is active |
+    | `billing_api_access_likely` | Whether the PAT has the expected API access |
+
+    For managed billing, place `copilot-quota-token.json` in the OpenCode runtime config directory (`opencode debug paths`). `business` tier requires `organization`; `enterprise` tier requires `enterprise` and optionally accepts `organization` or `username` filters.
+
+    <Warning>
+      `copilot-quota-token.json` takes precedence over OAuth. If the PAT config is present but invalid, the plugin reports that error and does not silently fall back to OAuth.
+    </Warning>
+
+    Example `copilot-quota-token.json` for business:
+
+    ```jsonc
+    {
+      "token": "github_pat_...",
+      "tier": "business",
+      "organization": "your-org-slug"
+    }
+    ```
+
+    Example for enterprise:
+
+    ```jsonc
+    {
+      "token": "ghp_...",
+      "tier": "enterprise",
+      "enterprise": "your-enterprise-slug",
+      "organization": "optional-org-filter",
+      "username": "optional-user-filter"
+    }
+    ```
+
+    <Note>
+      Enterprise premium usage does not support fine-grained PATs or GitHub App tokens.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Cursor">
+    Cursor quota and token reporting stays fully local — it uses OpenCode history and local pricing data, not session cookies or team APIs.
+
+    Check the Cursor diagnostics section in `/quota_status`. Unknown future Cursor model IDs appear there under `unknown_pricing`.
+
+    Key things to verify:
+
+    - The `opencode-cursor-oauth` companion plugin is installed and listed before `@slkiser/opencode-quota` in your plugin array.
+    - The provider `cursor` is declared in your config.
+    - You have authenticated at least once via `opencode auth login --provider cursor`.
+    - `experimental.quotaToast.cursorPlan` or `experimental.quotaToast.cursorIncludedApiUsd` is set if you want the remaining-budget percentage to appear.
+
+    The remaining percentage is only shown when a plan or included API budget is configured. The billing cycle defaults to the local calendar month unless `experimental.quotaToast.cursorBillingCycleStartDay` is set.
+
+    <Note>
+      Legacy `cursor-acp/*` history remains readable. Unknown Cursor model IDs are surfaced in `/quota_status` under Cursor diagnostics rather than silently dropped.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Qwen Code">
+    Qwen Code uses local-only estimation for the free plan — no Alibaba quota API is called.
+
+    Check the following in `/quota_status`:
+
+    | Field | What it tells you |
+    | --- | --- |
+    | `qwen_oauth_source` | Which auth key was used (`qwen-code` or legacy `opencode-qwencode-auth`) |
+    | `qwen_local_plan` | The plan detected (`free` or similar) |
+    | Local counter state | Current daily and per-minute request counts |
+
+    The `opencode-qwencode-auth` companion plugin is required. Confirm it appears before `@slkiser/opencode-quota` in your plugin array.
+
+    Free tier limits are `1000` requests per UTC day and `60` requests per rolling minute. Counters increment on successful question-tool completions while the current model is `qwen-code/*`.
+
+    The state file lives at `.../opencode/opencode-quota/qwen-local-quota.json`. Deleting it resets local counters.
+  </Accordion>
+
+  <Accordion title="Alibaba Coding Plan">
+    Alibaba Coding Plan uses local request-count estimation with rolling windows.
+
+    Check the following in `/quota_status`:
+
+    | Field | What it tells you |
+    | --- | --- |
+    | Auth detection | Which source won (`env`, `config`, or `auth.json`) |
+    | Resolved tier | `lite` or `pro` — confirms which quota limits apply |
+    | State-file path | Location of the local counter file |
+    | 5h / weekly / monthly usage | Current rolling window counts |
+
+    API key lookup order: `ALIBABA_CODING_PLAN_API_KEY` env var, `ALIBABA_API_KEY` env var, trusted user/global config (`provider["alibaba-coding-plan"].options.apiKey` or `provider.alibaba.options.apiKey`), then `auth.json`.
+
+    <Warning>
+      Repo-local `opencode.json` / `opencode.jsonc` is ignored for Alibaba secrets. Only env vars and user/global config are trusted.
+    </Warning>
+
+    If the resolved tier is wrong, set `experimental.quotaToast.alibabaCodingPlanTier` explicitly:
+
+    ```jsonc
+    {
+      "experimental": {
+        "quotaToast": {
+          "alibabaCodingPlanTier": "lite"
+        }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Google Antigravity">
+    Google Antigravity uses companion auth via `opencode-antigravity-auth` and does not read `auth.json`.
+
+    The `google_antigravity` section in `/quota_status` is the right place to start when detection looks wrong:
+
+    | Field | What it tells you |
+    | --- | --- |
+    | Selected accounts path | Which `antigravity-accounts.json` file the plugin is reading |
+    | Candidate paths | All paths checked during discovery |
+    | Account counts | Total accounts found in the selected file |
+    | Valid refresh-token counts | How many accounts have a usable refresh token |
+    | Token cache path | Where the Google token cache is stored |
+
+    Confirm the `opencode-antigravity-auth` companion plugin is installed and listed before `@slkiser/opencode-quota` in your plugin array. If no accounts are found, re-authenticate via the companion plugin.
+  </Accordion>
+
+  <Accordion title="OpenCode Go">
+    OpenCode Go quota scrapes the OpenCode Go dashboard. There is no official usage API yet, so the plugin parses SolidJS SSR hydration output.
+
+    | Problem | Solution |
+    | --- | --- |
+    | Config not detected | Confirm `OPENCODE_GO_WORKSPACE_ID` and `OPENCODE_GO_AUTH_COOKIE` are set, then run `/quota_status` to inspect the exact config paths checked on your machine |
+    | Incomplete config | Both `workspaceId` and `authCookie` are required and must come from the same source; check `/quota_status` for which field is missing |
+    | Scrape returns no data (stale auth cookie) | The `auth` cookie may have expired; get a fresh one from your browser via Application → Cookies on `opencode.ai` |
+    | Dashboard format changed | The SolidJS SSR pattern may have changed; file an issue or wait for the official API |
+
+    The `opencode_go` section in `/quota_status` shows config state, config source, all checked paths, and live scrape results or errors.
+
+    <Note>
+      Environment variables take precedence over the config file. Both `workspaceId` and `authCookie` must come from the same source — mixing env and config is not supported.
+    </Note>
+  </Accordion>
+
+</AccordionGroup>
+
+## Common issues
+
+**`opencode.db` is missing**
+
+Token reports (`/tokens_*`) query local OpenCode session history from `opencode.db`. If the file does not exist yet, start OpenCode once and let its local migration complete.
+
+**Plugin is not responding**
+
+Check the `enabled` flag in your config. When `experimental.quotaToast.enabled` is `false`, `/quota`, `/quota_status`, `/pricing_refresh`, and all `/tokens_*` commands are no-ops.
+
+**Token reports return empty results**
+
+`opencode.db` may not exist yet, or no sessions have been recorded. See the `opencode.db` note above.
+
+<Note>
+  `/quota_status` is always the right first step. It surfaces the exact auth source, detection state, and provider-specific diagnostics that most issues come down to.
+</Note>

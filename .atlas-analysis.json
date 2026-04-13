@@ -1,0 +1,88 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "OpenCode Quota",
+  "projectDescription": "An OpenCode plugin that tracks quota usage and token costs across 13+ AI providers with zero context window pollution, surfacing live quota toasts and detailed token reports via slash commands.",
+  "theme": "luma",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Provider Setup",
+            "pages": [
+              "providers/overview",
+              "providers/anthropic",
+              "providers/github-copilot",
+              "providers/openai",
+              "providers/cursor",
+              "providers/google-antigravity",
+              "providers/qwen-code",
+              "providers/alibaba-coding-plan",
+              "providers/other-providers"
+            ]
+          },
+          {
+            "group": "Commands & Configuration",
+            "pages": [
+              "commands",
+              "configuration",
+              "token-pricing"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/troubleshooting",
+              "guides/contributing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Automatic quota toasts after assistant responses with zero context window pollution",
+    "13+ supported providers: Anthropic, GitHub Copilot, OpenAI, Cursor, Qwen Code, Alibaba, MiniMax, Chutes AI, Firmware AI, Google Antigravity, Z.ai, NanoGPT, OpenCode Go",
+    "Token usage reports with deterministic local pricing from models.dev",
+    "Slash commands: /quota, /quota_status, /pricing_refresh, /tokens_* family",
+    "Classic and grouped toast layout styles",
+    "Local-first design: most providers use existing OpenCode auth with no extra setup",
+    "Configurable via opencode.json under experimental.quotaToast",
+    "Session-level and date-range token accounting"
+  ],
+  "publicApiSurface": [
+    "QuotaToastPlugin (default export, OpenCode V1 plugin format)",
+    "QuotaToastConfig (interface for experimental.quotaToast config)",
+    "GoogleModelId (type: G3PRO | G3FLASH | CLAUDE | G3IMAGE)",
+    "PricingSnapshotSource (type: auto | bundled | runtime)",
+    "CopilotQuotaResult",
+    "CopilotOrganizationUsageResult",
+    "CopilotEnterpriseUsageResult",
+    "GoogleQuotaResult",
+    "GoogleModelQuota",
+    "MiniMaxResult",
+    "MiniMaxResultEntry",
+    "/quota slash command",
+    "/quota_status slash command",
+    "/pricing_refresh slash command",
+    "/tokens_today slash command",
+    "/tokens_daily slash command",
+    "/tokens_weekly slash command",
+    "/tokens_monthly slash command",
+    "/tokens_all slash command",
+    "/tokens_session slash command",
+    "/tokens_session_all slash command",
+    "/tokens_between slash command"
+  ]
+}

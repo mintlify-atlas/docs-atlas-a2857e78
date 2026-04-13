@@ -1,0 +1,56 @@
+---
+title: "Set up Google Antigravity quota in OpenCode Quota"
+description: "Connect OpenCode Quota to Google's live quota API for Claude and Gemini models. Requires the opencode-antigravity-auth companion plugin and its account setup."
+---
+
+Google Antigravity quota is fetched live from the Google API. It requires the `opencode-antigravity-auth` companion plugin, which manages a separate account file — it does not use `auth.json`.
+
+## Quick setup
+
+Add both plugins to your `opencode.json`:
+
+```jsonc
+{
+  "plugin": ["opencode-antigravity-auth", "@slkiser/opencode-quota"]
+}
+```
+
+Then follow the `opencode-antigravity-auth` plugin's own authentication instructions to sign in. Once `antigravity-accounts.json` is populated, the quota plugin detects it automatically.
+
+## How authentication works
+
+This provider reads account data from `antigravity-accounts.json` in the OpenCode runtime directories — not from `auth.json`. Each entry contains a `refreshToken` used to obtain a short-lived Google access token for the quota API.
+
+<Note>
+  If detection looks wrong, start with the `google_antigravity` section in `/quota_status`, which shows the selected accounts path, all candidate paths, account counts, and valid refresh-token counts.
+</Note>
+
+## Model selection
+
+By default, the plugin fetches quota for the `CLAUDE` model key only. Use `experimental.quotaToast.googleModels` to select additional model families:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "googleModels": ["CLAUDE", "G3PRO", "G3FLASH", "G3IMAGE"]
+    }
+  }
+}
+```
+
+| Key | Model |
+| --- | --- |
+| `CLAUDE` | Claude (Anthropic models via Google) |
+| `G3PRO` | Gemini 3.1 Pro |
+| `G3FLASH` | Gemini 3 Flash |
+| `G3IMAGE` | Gemini 3 Pro Image |
+
+## Diagnostics
+
+Run `/quota_status` and look for the `google_antigravity` section to see:
+
+- The selected `antigravity-accounts.json` path
+- All candidate paths checked
+- Account count and valid refresh-token count
+- Google token-cache path

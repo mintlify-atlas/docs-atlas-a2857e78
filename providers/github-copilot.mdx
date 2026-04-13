@@ -1,0 +1,74 @@
+---
+title: "Set up GitHub Copilot quota in OpenCode Quota"
+description: "Use OpenCode Quota with GitHub Copilot. Personal quota auto-detects from OpenCode auth. Business and enterprise tiers use a local fine-grained PAT config file."
+---
+
+GitHub Copilot quota is usually auto-detected when OpenCode is already signed in to Copilot. The plugin reads the OpenCode Copilot OAuth token from `auth.json` and calls the GitHub quota API. For managed billing (business or enterprise), you supply a fine-grained PAT via a local config file.
+
+## Personal quota (auto-detected)
+
+No extra configuration is needed. When OpenCode has Copilot auth, the plugin automatically reads the OAuth token from `~/.local/share/opencode/auth.json` and fetches quota from `GET https://api.github.com/copilot_internal/user`.
+
+Run `/quota_status` and look for the `copilot_quota_auth` field to confirm the token was detected.
+
+## Managed billing
+
+For business or enterprise Copilot, create a `copilot-quota-token.json` file in your OpenCode runtime config directory (run `opencode debug paths` to find the exact path).
+
+### Business tier
+
+```json
+{
+  "token": "github_pat_...",
+  "tier": "business",
+  "organization": "your-org-slug"
+}
+```
+
+### Enterprise tier
+
+```json
+{
+  "token": "ghp_...",
+  "tier": "enterprise",
+  "enterprise": "your-enterprise-slug",
+  "organization": "optional-org-filter",
+  "username": "optional-user-filter"
+}
+```
+
+### Fields
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `token` | Yes | Fine-grained PAT with GitHub billing-report read access |
+| `tier` | Yes | `"free"`, `"pro"`, `"pro+"`, `"business"`, or `"enterprise"` |
+| `organization` | Conditional | Required for `business`; optional org filter for `enterprise` |
+| `enterprise` | Conditional | Required for `enterprise` |
+| `username` | No | Optional user filter for org or enterprise reports |
+
+<Warning>
+  `copilot-quota-token.json` takes precedence over OAuth. If the PAT config file is present but invalid, the plugin reports that error and does not silently fall back to OAuth.
+</Warning>
+
+<Note>
+  Enterprise premium usage does not support fine-grained PATs or GitHub App tokens.
+</Note>
+
+## Toast output labels
+
+- Personal quota appears as `[Copilot] (personal)`.
+- Managed billing appears as `[Copilot] (business)` and includes the org or enterprise slug.
+
+## Diagnostics
+
+Run `/quota_status` to inspect the following fields in the `copilot` section:
+
+| Field | What it shows |
+| --- | --- |
+| `copilot_quota_auth` | Auth source used (OAuth or PAT) |
+| `billing_mode` | `personal`, `business`, or `enterprise` |
+| `billing_scope` | Org or enterprise slug |
+| `quota_api` | Endpoint being called |
+| `effective_source` | Which auth source was applied |
+| `billing_api_access_likely` | Whether the token is expected to have billing API access |

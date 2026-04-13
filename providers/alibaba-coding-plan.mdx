@@ -1,0 +1,59 @@
+---
+title: "Set up Alibaba Coding Plan quota in OpenCode Quota"
+description: "OpenCode Quota tracks Alibaba Coding Plan request counts locally with rolling windows. Auto-detected from auth or env vars. Supports lite and pro plan tiers."
+---
+
+Alibaba Coding Plan quota is tracked locally using rolling request-count windows. No extra setup is required — the plugin auto-detects auth from environment variables, your user/global OpenCode config, or `auth.json`. Counters increment when the active model is `alibaba/*` or `alibaba-cn/*`.
+
+## Authentication sources
+
+The plugin checks the following sources in priority order:
+
+1. Environment variables: `ALIBABA_CODING_PLAN_API_KEY`, then `ALIBABA_API_KEY`
+2. Trusted user/global OpenCode config: `provider["alibaba-coding-plan"].options.apiKey` or `provider.alibaba.options.apiKey`
+3. `auth.json` under the `alibaba-coding-plan` or `alibaba` key
+
+<Warning>
+  Repo-local `opencode.json` / `opencode.jsonc` is ignored for Alibaba secrets. Use environment variables or your user/global config file instead.
+</Warning>
+
+Allowed env templates in config are limited to `{env:ALIBABA_CODING_PLAN_API_KEY}` and `{env:ALIBABA_API_KEY}`.
+
+## Quota tiers
+
+| Tier | 5-hour limit | Weekly limit | Monthly limit |
+| --- | --- | --- | --- |
+| `lite` | 1,200 | 9,000 | 18,000 |
+| `pro` | 6,000 | 45,000 | 90,000 |
+
+## Tier configuration
+
+When auth comes from `auth.json` and includes a `tier` field, that value is used automatically. If the tier is missing from auth, the plugin falls back to `experimental.quotaToast.alibabaCodingPlanTier`, which defaults to `"lite"`:
+
+```jsonc
+{
+  "experimental": {
+    "quotaToast": {
+      "alibabaCodingPlanTier": "lite"
+    }
+  }
+}
+```
+
+Set this to `"pro"` if you are on a pro plan but your auth entry does not include a `tier` field.
+
+## State file
+
+Usage counters are stored locally at:
+
+```
+.../opencode/opencode-quota/alibaba-coding-plan-local-quota.json
+```
+
+## Provider IDs
+
+Both `alibaba` and `alibaba-coding-plan` are recognized as valid provider IDs in `enabledProviders`.
+
+## Diagnostics
+
+Run `/quota_status` to see auth detection, the resolved tier, state-file path, and current 5-hour, weekly, and monthly usage.

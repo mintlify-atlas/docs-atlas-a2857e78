@@ -1,0 +1,100 @@
+---
+title: "Slash commands reference for OpenCode Quota"
+description: "All OpenCode Quota slash commands explained: /quota, /quota_status, /pricing_refresh, and the /tokens_* family for token usage and cost reports."
+---
+
+All OpenCode Quota commands are available as slash commands inside OpenCode. They produce reports as ignored tool output, so they never consume context window tokens — your conversation stays clean regardless of how often you run them.
+
+## Commands
+
+| Command | What it shows |
+| --- | --- |
+| `/quota` | Grouped quota report with a local call timestamp |
+| `/quota_status` | Diagnostics for config, provider availability, account detection, and pricing snapshot health |
+| `/pricing_refresh` | Pull the local runtime pricing snapshot from models.dev on demand |
+| `/tokens_today` | Tokens used today (calendar day, local timezone) |
+| `/tokens_daily` | Tokens used in the last 24 hours (rolling) |
+| `/tokens_weekly` | Tokens used in the last 7 days (rolling) |
+| `/tokens_monthly` | Tokens used in the last 30 days, including pricing sections |
+| `/tokens_all` | Tokens used across all local history |
+| `/tokens_session` | Tokens used in the current session only |
+| `/tokens_session_all` | Tokens used in the current session plus all descendant child/subagent sessions |
+| `/tokens_between` | Tokens used between two dates: `YYYY-MM-DD YYYY-MM-DD` |
+
+<Note>
+There is no `/token` command. All token reporting commands are in the `/tokens_*` family.
+</Note>
+
+## Quota commands
+
+### /quota
+
+Runs a full quota report across all detected providers using a dashboard-like grouped layout. The output includes a local call timestamp so you can tell when the data was fetched.
+
+```
+/quota
+```
+
+### /quota_status
+
+Runs diagnostics and prints a detailed status report covering:
+
+- Which config file was loaded and which settings are active
+- Which providers were detected and why
+- Per-provider account detection and auth status
+- Pricing snapshot health (source, age, and last-refresh time)
+
+Run `/quota_status` first when something looks wrong. It is the fastest way to confirm what the plugin sees.
+
+### /pricing_refresh
+
+Fetches a fresh runtime pricing snapshot from [models.dev](https://models.dev) and stores it in the local OpenCode cache directory. The next `/tokens_*` report will use the updated data automatically.
+
+<Note>
+`/pricing_refresh` only updates the local runtime cache. It never overwrites the bundled snapshot that ships with the plugin. If `pricingSnapshot.source` is set to `bundled`, the refresh still runs but active pricing stays bundled until you change the source. See [Token pricing snapshots](/token-pricing) for details.
+</Note>
+
+## Token report commands
+
+All `/tokens_*` commands compute their output from local OpenCode session history. No network calls are made to produce token or cost reports.
+
+### /tokens_today
+
+Tokens and estimated cost for today's calendar day, based on your local timezone. The window resets at midnight.
+
+### /tokens_daily
+
+Tokens and estimated cost for the last 24 hours as a rolling window.
+
+### /tokens_weekly
+
+Tokens and estimated cost for the last 7 days as a rolling window.
+
+### /tokens_monthly
+
+Tokens and estimated cost for the last 30 days as a rolling window, with pricing broken out by section.
+
+### /tokens_all
+
+Tokens and estimated cost across your entire local OpenCode history. Shows the top 12 models and top 12 sessions.
+
+### /tokens_session vs /tokens_session_all
+
+Both commands report on the current session, but they differ in scope:
+
+- **`/tokens_session`** — strict per-session accounting. Only tokens from the current top-level session are counted.
+- **`/tokens_session_all`** — the current session plus every descendant child and subagent session linked by `parent_id`. Use this when you run subagent workflows and want to see the full tree cost.
+
+### /tokens_between
+
+Tokens and estimated cost between two specific dates (local timezone, inclusive). Pass both dates as arguments in `YYYY-MM-DD` format:
+
+```
+/tokens_between 2025-01-01 2025-01-31
+```
+
+The report covers all sessions that started on or between the two dates.
+
+<Tip>
+Use `/tokens_between` for billing reconciliation or to audit usage for a specific sprint or project period.
+</Tip>

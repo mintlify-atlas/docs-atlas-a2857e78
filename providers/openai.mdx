@@ -1,0 +1,37 @@
+---
+title: "Set up OpenAI (Plus/Pro) quota in OpenCode Quota"
+description: "OpenCode Quota reads OpenAI quota automatically using native OpenCode OAuth stored in auth.json. Supports OpenAI Plus and Pro subscription windows."
+---
+
+OpenAI quota is fully automatic. The plugin uses native OpenCode OAuth stored in `auth.json` — no companion plugin or separate API key is needed. If OpenCode already has an OpenAI provider configured, quota should appear without any extra steps.
+
+## How authentication works
+
+The plugin looks for an OpenAI OAuth token in `auth.json` using the following key priority:
+
+1. `openai` — canonical key used by current OpenCode versions
+2. `codex` — legacy key used by some older installs
+3. `chatgpt` — legacy key used by some older installs
+4. `opencode` — legacy key used by some older installs
+
+All four sources are supported for backward compatibility. The first valid token found is used.
+
+## Quota windows
+
+OpenAI may expose one or more of the following quota windows depending on your subscription:
+
+| Window | Description |
+| --- | --- |
+| Hourly | Rolling hourly request limit |
+| Weekly | Rolling weekly request limit |
+| Code Review | Code review request limit (where available) |
+
+In the classic toast layout, the plugin shows the worst (lowest remaining) window. In the grouped layout, all available windows are shown.
+
+## Diagnostics
+
+Run `/quota_status` and check the `openai` section to see:
+
+- Detected auth source (`openai`, `codex`, `chatgpt`, or `opencode`)
+- Token status and expiry
+- Account details derived from the token
